@@ -1,7 +1,7 @@
-package com.practical.orderapplication.utility;
+package com.practical.orderapplication.exception;
 
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
-public class GlobalCustomOrderApplication {
+public class GlobalExceptionHandler {
 }

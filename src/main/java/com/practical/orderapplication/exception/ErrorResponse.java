@@ -1,4 +1,4 @@
-package com.practical.orderapplication.utility;
+package com.practical.orderapplication.exception;
 
 import lombok.Getter;
 import lombok.Setter;

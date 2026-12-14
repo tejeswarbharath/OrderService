@@ -1,18 +1,10 @@
 package com.practical.orderapplication.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import com.practical.orderapplication.dto.CreateOrderRequest;
+import com.practical.orderapplication.dto.OrderResponse;
 
-@Service
-public class OrderService {
+public interface OrderService {
 
-    @Autowired
-    private RestTemplate restTemplate;
-
-    public String getInventoryStatus() {
-        String inventoryUrl = "http://localhost:9090/inventory";
-        return restTemplate.getForObject(inventoryUrl, String.class);
-    }
+    OrderResponse createOrder(CreateOrderRequest request);
 
 }
