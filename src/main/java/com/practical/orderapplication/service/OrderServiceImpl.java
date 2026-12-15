@@ -53,7 +53,6 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse createOrder(CreateOrderRequest request) {
 
         // STEP 1: Validate request
-
         if (request.items() == null || request.items().isEmpty()) {
             throw new IllegalArgumentException(
                     "Order must contain at least one item"
@@ -61,7 +60,6 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // STEP 2: Initialize Order
-
         Order order = new Order();
 
         order.setCustomerId(request.customerId());
