@@ -207,4 +207,37 @@ public class OrderServiceImpl implements OrderService {
 
         );
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderResponse getOrder(Long orderId) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Order not found: " + orderId
+                ));
+
+        List<OrderItemResponse> responseItems =
+                order.getItems().stream()
+                        .map(item -> new OrderItemResponse(
+                                item.getProductId(),
+                                item.getProductName(),
+                                item.getUnitPrice(),
+                                item.getQuantity(),
+                                item.getUnitPrice().multiply(
+                                        java.math.BigDecimal.valueOf(
+                                                item.getQuantity()
+                                        )
+                                )
+                        ))
+                        .toList();
+
+        return new OrderResponse(
+                order.getOrder_id(),
+                order.getCustomerId(),
+                order.getTotal_price(),
+                order.getStatus().name(),
+                responseItems
+        );
+    }
 }

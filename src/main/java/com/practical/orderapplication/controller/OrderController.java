@@ -31,4 +31,13 @@ public class OrderController {
                 .status(HttpStatus.CREATED)
                 .body(response);
     }
+
+    @GetMapping("/{orderId}")
+    public ResponseEntity<OrderResponse> getOrder(
+            @PathVariable Long orderId) {
+
+        return ResponseEntity.ok(
+                orderService.getOrder(orderId)
+        );
+    }
 }

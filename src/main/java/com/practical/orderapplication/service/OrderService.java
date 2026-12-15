@@ -7,4 +7,6 @@ public interface OrderService {
 
     OrderResponse createOrder(CreateOrderRequest request);
 
+    OrderResponse getOrder(Long orderId);
+
 }

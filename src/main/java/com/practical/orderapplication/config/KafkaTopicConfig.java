@@ -15,4 +15,14 @@ public class KafkaTopicConfig {
                 .replicas(1)   // Use 1 for local development
                 .build();
     }
+
+    @Bean
+    public NewTopic inventoryReservationResultsTopic() {
+
+        return TopicBuilder
+                .name("inventory-reservation-results-topic")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
 }
