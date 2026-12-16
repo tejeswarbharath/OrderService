@@ -3,27 +3,20 @@ package com.practical.orderapplication.service;
 import com.practical.orderapplication.outbox.OutboxEvent;
 import tools.jackson.databind.json.JsonMapper;
 import com.practical.orderapplication.client.ProductCatalogClient;
-
 import com.practical.orderapplication.dto.CreateOrderRequest;
 import com.practical.orderapplication.dto.CreateOrderItemRequest;
 import com.practical.orderapplication.dto.ProductDetails;
 import com.practical.orderapplication.dto.OrderResponse;
 import com.practical.orderapplication.dto.OrderItemResponse;
-
 import com.practical.orderapplication.dto.event.OrderCreatedEvent;
 import com.practical.orderapplication.dto.event.OrderItemEvent;
-
 import com.practical.orderapplication.entity.Order;
 import com.practical.orderapplication.entity.OrderLine;
 import com.practical.orderapplication.entity.OrderStatus;
-
 import com.practical.orderapplication.outbox.OutboxEventRepository;
 import com.practical.orderapplication.repository.OrderRepository;
-
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -39,8 +32,6 @@ public class OrderServiceImpl implements OrderService {
 
     private final ProductCatalogClient productCatalogClient;
 
-    private final ApplicationEventPublisher eventPublisher;
-
     private final JsonMapper jsonMapper;
 
     private final OutboxEventRepository outboxRepository;
@@ -48,11 +39,10 @@ public class OrderServiceImpl implements OrderService {
     public OrderServiceImpl(
             OrderRepository orderRepository,
             ProductCatalogClient productCatalogClient,
-            ApplicationEventPublisher eventPublisher, JsonMapper jsonMapper, OutboxEventRepository outboxRepository) {
+            JsonMapper jsonMapper, OutboxEventRepository outboxRepository) {
 
         this.orderRepository = orderRepository;
         this.productCatalogClient = productCatalogClient;
-        this.eventPublisher = eventPublisher;
         this.jsonMapper = jsonMapper;
         this.outboxRepository = outboxRepository;
     }
