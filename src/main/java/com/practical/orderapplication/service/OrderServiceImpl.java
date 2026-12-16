@@ -1,5 +1,7 @@
 package com.practical.orderapplication.service;
 
+import com.practical.orderapplication.outbox.OutboxEvent;
+import tools.jackson.databind.json.JsonMapper;
 import com.practical.orderapplication.client.ProductCatalogClient;
 
 import com.practical.orderapplication.dto.CreateOrderRequest;
@@ -15,6 +17,7 @@ import com.practical.orderapplication.entity.Order;
 import com.practical.orderapplication.entity.OrderLine;
 import com.practical.orderapplication.entity.OrderStatus;
 
+import com.practical.orderapplication.outbox.OutboxEventRepository;
 import com.practical.orderapplication.repository.OrderRepository;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -38,14 +41,20 @@ public class OrderServiceImpl implements OrderService {
 
     private final ApplicationEventPublisher eventPublisher;
 
+    private final JsonMapper jsonMapper;
+
+    private final OutboxEventRepository outboxRepository;
+
     public OrderServiceImpl(
             OrderRepository orderRepository,
             ProductCatalogClient productCatalogClient,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher, JsonMapper jsonMapper, OutboxEventRepository outboxRepository) {
 
         this.orderRepository = orderRepository;
         this.productCatalogClient = productCatalogClient;
         this.eventPublisher = eventPublisher;
+        this.jsonMapper = jsonMapper;
+        this.outboxRepository = outboxRepository;
     }
 
     @Override
@@ -162,13 +171,26 @@ public class OrderServiceImpl implements OrderService {
                 Instant.now(),
 
                 eventItems
+        );
 
+        String eventPayload =
+                jsonMapper.writeValueAsString(orderEvent);
+
+        OutboxEvent outboxEvent = OutboxEvent.create(
+
+                "Order",
+
+                savedOrder.getOrder_id().toString(),
+
+                "OrderCreatedEvent",
+
+                eventPayload
         );
 
         // STEP 11: Publish Spring application event.
         // Kafka publishing happens AFTER database commit.
 
-        eventPublisher.publishEvent(orderEvent);
+        outboxRepository.save(outboxEvent);
 
         // STEP 12: Prepare API response
 

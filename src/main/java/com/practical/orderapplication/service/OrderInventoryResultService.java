@@ -1,84 +1,78 @@
 package com.practical.orderapplication.service;
 
-import com.practical.orderapplication.dto.event.InventoryReservationResultEvent;
+import com.practical.orderapplication.dto.event.*;
 import com.practical.orderapplication.entity.Order;
 import com.practical.orderapplication.entity.OrderStatus;
 import com.practical.orderapplication.repository.OrderRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.UUID;
 
 @Service
 public class OrderInventoryResultService {
 
     private final OrderRepository orderRepository;
 
+    private final ApplicationEventPublisher eventPublisher;
+
     public OrderInventoryResultService(
-            OrderRepository orderRepository) {
+            OrderRepository orderRepository,
+            ApplicationEventPublisher eventPublisher) {
 
         this.orderRepository = orderRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public void processInventoryResult(
             InventoryReservationResultEvent event) {
 
-        // STEP 1: Retrieve Order
-
         Order order = orderRepository.findById(event.orderId())
                 .orElseThrow(() -> new IllegalStateException(
                         "Order not found: " + event.orderId()
                 ));
 
-        // STEP 2: Determine the new order status
-
-        OrderStatus newStatus = switch (event.status()) {
-
-            case "RESERVED" ->
-                    OrderStatus.PENDING_PAYMENT;
-
-            case "REJECTED" ->
-                    OrderStatus.CANCELLED;
-
-            default -> throw new IllegalArgumentException(
-                    "Unknown inventory reservation status: "
-                            + event.status()
-            );
-        };
-
-        // STEP 3: Handle duplicate Kafka delivery
-
-        if (order.getStatus() == newStatus) {
-
-            System.out.println(
-                    "Duplicate inventory result ignored for Order: "
-                            + order.getOrder_id()
-            );
-
-            return;
-        }
-
-        // STEP 4: Only pending orders can be updated.
-
         if (order.getStatus() != OrderStatus.PENDING_INVENTORY) {
 
-            System.out.println(
-                    "Ignoring unexpected inventory result for Order: "
-                            + order.getOrder_id()
-            );
+            // Duplicate or stale result. Do not initiate payment again.
 
             return;
         }
 
-        // STEP 5: Update order status
+        if ("RESERVED".equals(event.status())) {
 
-        order.setStatus(newStatus);
+            order.setStatus(OrderStatus.PENDING_PAYMENT);
 
-        orderRepository.save(order);
+            orderRepository.save(order);
 
-        System.out.println(
-                "Order status updated. Order ID: "
-                        + order.getOrder_id()
-                        + ", New Status: " + newStatus
-        );
+            // Publish local Spring event.
+            // Kafka publisher runs AFTER transaction commit.
+
+            PaymentRequestedEvent paymentEvent =
+                    new PaymentRequestedEvent(
+                            UUID.randomUUID(),
+                            1,
+                            order.getOrder_id(),
+                            order.getCustomerId(),
+                            order.getTotal_price(),
+                            Instant.now()
+                    );
+
+            eventPublisher.publishEvent(paymentEvent);
+
+        } else if ("REJECTED".equals(event.status())) {
+
+            order.setStatus(OrderStatus.CANCELLED);
+
+            orderRepository.save(order);
+
+        } else {
+
+            throw new IllegalArgumentException(
+                    "Unknown inventory status: " + event.status()
+            );
+        }
     }
 }
